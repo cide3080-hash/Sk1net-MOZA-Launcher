@@ -20,6 +20,19 @@ jobs:
           Expand-Archive -LiteralPath "Sk1net_Moza_Launcher_Actions.zip" -DestinationPath "source" -Force
           Get-ChildItem -Path source -Recurse -Filter *.csproj | ForEach-Object { Write-Host $_.FullName }
 
+      - name: Remove automatic AVR OFF handling
+        shell: pwsh
+        run: |
+          $file = "source/Sk1net Moza Launcher/Sk1netOverlayLauncher/LauncherForm.cs"
+          $source = Get-Content -LiteralPath $file -Raw
+          $source = [regex]::Replace($source, '(?m)^\s*private const string BassShakerOffExe = .*\r?\n', '')
+          $source = [regex]::Replace($source, '(?m)^\s*LaunchBassShakerOff\(\);\s*\r?\n', '')
+          $source = [regex]::Replace($source, '(?s)\r?\n\s*private void LaunchBassShakerOff\(\)\s*\{.*?\r?\n\s*\}\s*\r?\n', "`r`n", 1)
+          if ($source.Contains("LaunchBassShakerOff") -or $source.Contains("BassShakerOffExe")) {
+            throw "Le retrait automatique AVR OFF n'a pas été complet."
+          }
+          Set-Content -LiteralPath $file -Value $source -NoNewline -Encoding UTF8
+
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
