@@ -33,6 +33,10 @@ jobs:
           }
           Set-Content -LiteralPath $file -Value $source -NoNewline -Encoding UTF8
 
+      - name: Remove automatic EXE launch and shutdown section
+        shell: pwsh
+        run: ./scripts/remove-auto-exe-section.ps1
+
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
