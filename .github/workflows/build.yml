@@ -1,0 +1,45 @@
+name: Build Sk1net MOZA Launcher
+
+on:
+  push:
+    branches: [main, import-launcher]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build Launcher
+        shell: pwsh
+        run: dotnet build "Sk1net Moza Launcher/Sk1net-Moza-Launcher.csproj" --configuration Release
+
+      - name: Build Configurator
+        shell: pwsh
+        run: dotnet build "Sk1net Moza Launcher Config/Sk1net-Moza-Launcher-Config.csproj" --configuration Release
+
+      - name: Collect executables
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Copy-Item "Sk1net Moza Launcher/bin/Release/net40/Sk1net Moza Launcher.exe" artifacts/
+          Copy-Item "Sk1net Moza Launcher Config/bin/Release/net40/Sk1net Moza Launcher Config.exe" artifacts/
+
+      - name: Upload executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sk1net-MOZA-Launcher-EXE
+          path: artifacts/*.exe
+          if-no-files-found: error
