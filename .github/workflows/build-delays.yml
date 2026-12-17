@@ -38,7 +38,9 @@ jobs:
           echo "--- CONFIGURATOR UI CONTROLS ---"
           sed -n '370,430p' "$config_file"
           echo "--- CONFIGURATOR SAVE SECTION ---"
-          sed -n '720,780p' "$config_file"
+          wc -l "$config_file"
+          grep -n "SetValue\\|private void Save\\|Enregistrer" "$config_file" || true
+          sed -n '620,720p' "$config_file"
           exit 1
 
       - name: Setup .NET SDK
