@@ -34,11 +34,8 @@ jobs:
           launcher_root="${launcher_file%/Sk1netOverlayLauncher/LauncherForm.cs}"
           config_root="${config_file%/Sk1netOverlayLauncherConfig/ConfigForm.cs}"
           sed -i 's/\r$//' "$launcher_file" "$config_file"
-          echo "--- LAUNCHER ACTIONS SOURCE ---"
-          sed -n '390,475p' "$launcher_file"
-          echo "--- CONFIGURATOR SOURCE ---"
-          sed -n '450,570p' "$config_file"
-          exit 1
+          patch -p1 -d "$launcher_root" < patches/launcher-delays-main.patch
+          patch -p1 -d "$config_root" < patches/configurator-delays-order.patch
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
