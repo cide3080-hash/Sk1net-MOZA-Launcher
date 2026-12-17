@@ -28,26 +28,42 @@ jobs:
       - name: Apply delay and ordering changes
         shell: bash
         run: |
-          patch -p1 -d src/Launcher < patches/launcher-delays.patch
-          patch -p1 -d src/Configurator < patches/configurator-delays-order.patch
+          launcher_file="$(find src/Launcher -type f -path '*/Sk1netOverlayLauncher/LauncherForm.cs' -print -quit)"
+          config_file="$(find src/Configurator -type f -path '*/Sk1netOverlayLauncherConfig/ConfigForm.cs' -print -quit)"
+          test -n "$launcher_file" && test -n "$config_file"
+          launcher_root="${launcher_file%/Sk1netOverlayLauncher/LauncherForm.cs}"
+          config_root="${config_file%/Sk1netOverlayLauncherConfig/ConfigForm.cs}"
+          sed -i 's/\r$//' "$launcher_file" "$config_file"
+          patch -p1 -d "$launcher_root" < patches/launcher-delays.patch
+          patch -p1 -d "$config_root" < patches/configurator-delays-order.patch
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
 
+      - name: Locate project files
+        id: projects
+        shell: pwsh
+        run: |
+          $launcher = Get-ChildItem src/Launcher -Recurse -Filter "Sk1net-Moza-Launcher.csproj" | Select-Object -First 1 -ExpandProperty FullName
+          $config = Get-ChildItem src/Configurator -Recurse -Filter "Sk1net-Moza-Launcher-Config.csproj" | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $launcher -or -not $config) { throw "Project files not found in source archives." }
+          "launcher=$launcher" >> $env:GITHUB_OUTPUT
+          "config=$config" >> $env:GITHUB_OUTPUT
+
       - name: Build Launcher
-        run: dotnet build src/Launcher/Sk1net-Moza-Launcher.csproj --configuration Release
+        run: dotnet build "${{ steps.projects.outputs.launcher }}" --configuration Release
 
       - name: Build Configurator
-        run: dotnet build src/Configurator/Sk1net-Moza-Launcher-Config.csproj --configuration Release
+        run: dotnet build "${{ steps.projects.outputs.config }}" --configuration Release
 
       - name: Upload compiled programs
         uses: actions/upload-artifact@v4
         with:
           name: Sk1net-MOZA-Launcher-Delays
           path: |
-            src/Launcher/bin/Release/net40/
-            src/Configurator/bin/Release/net40/
+            src/Launcher/**/bin/Release/net40/
+            src/Configurator/**/bin/Release/net40/
           if-no-files-found: error
           retention-days: 30
