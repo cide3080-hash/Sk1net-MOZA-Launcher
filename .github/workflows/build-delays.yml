@@ -1,0 +1,53 @@
+name: Build Sk1net MOZA Launcher (delays and order)
+
+on:
+  push:
+    branches:
+      - feature/program-delays-order
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+
+      - name: Download original project sources
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path src/Launcher, src/Configurator | Out-Null
+          Invoke-WebRequest "https://raw.githubusercontent.com/cide3080-hash/Sk1net-MOZA-Launcher/main/Sk1net_Moza_Launcher_Actions.zip" -OutFile "$env:RUNNER_TEMP/launcher.zip"
+          Invoke-WebRequest "https://raw.githubusercontent.com/cide3080-hash/Sk1net-MOZA-Launcher/main/Sk1net-MOZA-Launcher-Config-Source.zip" -OutFile "$env:RUNNER_TEMP/configurator.zip"
+          Expand-Archive "$env:RUNNER_TEMP/launcher.zip" -DestinationPath src/Launcher -Force
+          Expand-Archive "$env:RUNNER_TEMP/configurator.zip" -DestinationPath src/Configurator -Force
+
+      - name: Apply delay and ordering changes
+        shell: bash
+        run: |
+          patch -p1 -d src/Launcher < patches/launcher-delays.patch
+          patch -p1 -d src/Configurator < patches/configurator-delays-order.patch
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build Launcher
+        run: dotnet build src/Launcher/Sk1net-Moza-Launcher.csproj --configuration Release
+
+      - name: Build Configurator
+        run: dotnet build src/Configurator/Sk1net-Moza-Launcher-Config.csproj --configuration Release
+
+      - name: Upload compiled programs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sk1net-MOZA-Launcher-Delays
+          path: |
+            src/Launcher/bin/Release/net40/
+            src/Configurator/bin/Release/net40/
+          if-no-files-found: error
+          retention-days: 30
