@@ -35,7 +35,11 @@ jobs:
           config_root="${config_file%/Sk1netOverlayLauncherConfig/ConfigForm.cs}"
           sed -i 's/\r$//' "$launcher_file" "$config_file"
           patch -p1 -d "$launcher_root" < patches/launcher-delays-main.patch
-          patch -p1 -d "$config_root" < patches/configurator-delays-order.patch
+          echo "--- CONFIGURATOR UI CONTROLS ---"
+          sed -n '370,430p' "$config_file"
+          echo "--- CONFIGURATOR SAVE SECTION ---"
+          sed -n '720,780p' "$config_file"
+          exit 1
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
