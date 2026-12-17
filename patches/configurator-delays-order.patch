@@ -130,7 +130,7 @@
  			Width = 75,
  			AutoSize = true
  		};
-@@ -274,14 +298,14 @@
+@@ -274,13 +298,13 @@
  			Text = "ID joystick (0-15)",
  			Left = 165,
 -			Top = 438,
@@ -146,7 +146,7 @@
  			Width = 55,
  			Minimum = 0m,
  			Maximum = 15m,
-@@ -291,14 +315,14 @@
+@@ -291,12 +315,12 @@
  			Left = 355,
 -			Top = 438,
 +			Top = 467,
@@ -307,7 +307,7 @@
  	}
  
  	private void SelectOverlayApp()
-@@ -668,7 +752,9 @@
+@@ -668,5 +752,7 @@
  				registryKey.SetValue("OverlayShowButton", showOverlayButtonCheck.Checked ? 1 : 0, RegistryValueKind.DWord);
  				registryKey.DeleteValue("HiddenExecutablePaths", throwOnMissingValue: false);
  				registryKey.SetValue("StartupActions", GetActionPaths(startupActionsList), RegistryValueKind.MultiString);
