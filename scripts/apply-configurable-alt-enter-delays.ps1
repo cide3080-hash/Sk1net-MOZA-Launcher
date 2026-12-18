@@ -101,7 +101,9 @@ $newInfo = @'
 '@
 $value6Pattern = '(?s)Label\s+value6\s*=\s*new\s+Label\s*\{.*?\};'
 if (![regex]::IsMatch($c, $value6Pattern)) { throw "Contrôle d'information value6 introuvable dans le configurateur." }
-$c = [regex]::Replace($c, $value6Pattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $newInfo }, 1)
+$value6Match = [regex]::Match($c, $value6Pattern)
+if (!$value6Match.Success) { throw "Contrôle value6 introuvable." }
+$c = $c.Substring(0, $value6Match.Index) + $newInfo + $c.Substring($value6Match.Index + $value6Match.Length)
 $c = [regex]::Replace($c, 'ClientSize\s*=\s*new Size\(\d+,\s*\d+\);', 'ClientSize = new Size(900, 620);', 1)
 $c = [regex]::Replace($c, 'MinimumSize\s*=\s*new Size\(\d+,\s*\d+\);', 'MinimumSize = new Size(920, 660);', 1)
 $c = [regex]::Replace($c, '(?s)(Button\s+button10\s*=\s*new\s+Button\s*\{.*?Top\s*=\s*)\d+', '$1' + '575', 1)
@@ -114,7 +116,9 @@ $controlsToAdd = 'Controls.Add(holdDelayLabel);' + [Environment]::NewLine +
 '		Controls.Add(closeDelayLabel);' + [Environment]::NewLine +
 '		Controls.Add(overlayCloseDelayNumeric);' + [Environment]::NewLine +
 '		'
-$c = [regex]::Replace($c, $controlsAnchor, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $controlsToAdd + $m.Value }, 1)
+$controlsMatch = [regex]::Match($c, $controlsAnchor)
+if (!$controlsMatch.Success) { throw "Point d'insertion des contrôles introuvable." }
+$c = $c.Substring(0, $controlsMatch.Index) + $controlsToAdd + $controlsMatch.Value + $c.Substring($controlsMatch.Index + $controlsMatch.Length)
 
 
 $load = 'vJoyButtonNumeric\.Value = Math\.Max\(1, Math\.Min\(32, Convert\.ToInt32\(registryKey\.GetValue\("OverlayVJoyButton", 1\)\)\)\);'
