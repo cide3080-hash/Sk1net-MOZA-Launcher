@@ -1,4 +1,4 @@
-name: Build Sk1net MOZA Launcher
+name: Build Sk1net MOZA Launcher (configurable ALT+ENTER delays)
 
 on:
   push:
