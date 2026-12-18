@@ -1,0 +1,22 @@
+--- a/Sk1netOverlayLauncherConfig/ConfigForm.cs
++++ b/Sk1netOverlayLauncherConfig/ConfigForm.cs
+@@ -371,4 +371,14 @@
+ 		Controls.Add(button6);
+ 		Controls.Add(button7);
+ 		Controls.Add(button8);
++		Controls.Add(startupUpButton);
++		Controls.Add(startupDownButton);
++		Controls.Add(shutdownUpButton);
++		Controls.Add(shutdownDownButton);
++		Controls.Add(startupDelayLabel);
++		Controls.Add(startupDelayNumeric);
++		Controls.Add(startupDelayApply);
++		Controls.Add(shutdownDelayLabel);
++		Controls.Add(shutdownDelayNumeric);
++		Controls.Add(shutdownDelayApply);
+ 		Controls.Add(value3);
+@@ -671,2 +681,4 @@
+ 				registryKey.SetValue("StartupActions", GetActionPaths(startupActionsList), RegistryValueKind.MultiString);
++				registryKey.SetValue("StartupActionDelays", GetActionDelays(startupActionsList), RegistryValueKind.MultiString);
+ 				registryKey.SetValue("ShutdownActions", GetActionPaths(shutdownActionsList), RegistryValueKind.MultiString);
++				registryKey.SetValue("ShutdownActionDelays", GetActionDelays(shutdownActionsList), RegistryValueKind.MultiString);
