@@ -1,15 +1,15 @@
 $ErrorActionPreference = "Stop"
-
 $file = "source/Sk1net Moza Launcher/Sk1netOverlayLauncher/LauncherForm.cs"
-if (-not (Test-Path -LiteralPath $file)) {
-    throw "LauncherForm.cs introuvable."
-}
-
+if (-not (Test-Path -LiteralPath $file)) { throw "LauncherForm.cs introuvable." }
 $source = Get-Content -LiteralPath $file -Raw
-$updated = [regex]::Replace($source, '\s*&&\s*IsIRacingForeground\(\)', '', 1)
-if ($updated -eq $source) {
-    throw "Le filtre iRacing n'a pas ete trouve dans la condition de maintien."
+$lines = $source -split "\r?\n"
+$matches = @()
+for ($i = 0; $i -lt $lines.Length; $i++) {
+    if ($lines[$i] -match "GetAsyncKeyState|ElapsedMilliseconds|LongPress|longPress|IsIRacingForeground|WM_HOTKEY") {
+        $from = [Math]::Max(0, $i - 3)
+        $to = [Math]::Min($lines.Length - 1, $i + 4)
+        $matches += "---- lines $($from + 1)-$($to + 1) ----"
+        for ($j = $from; $j -le $to; $j++) { $matches += "$($j + 1): $($lines[$j])" }
+    }
 }
-$source = $updated
-Set-Content -LiteralPath $file -Value $source -NoNewline -Encoding UTF8
-Write-Host "Maintien long active dans tous les jeux : le filtre iRacing a ete retire."
+Write-Host ($matches -join [Environment]::NewLine)
