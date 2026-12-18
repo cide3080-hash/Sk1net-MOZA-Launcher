@@ -107,15 +107,15 @@ $c = [regex]::Replace($c, 'MinimumSize\s*=\s*new Size\(\d+,\s*\d+\);', 'MinimumS
 $c = [regex]::Replace($c, '(?s)(Button\s+button10\s*=\s*new\s+Button\s*\{.*?Top\s*=\s*)\d+', '$1' + '575', 1)
 
 
-$controlsPattern = '(?m)^(\s*)Controls\.Add\(vJoyButtonNumeric\);\r?\n\s*Controls\.Add\(value6\);'
-if (![regex]::IsMatch($c, $controlsPattern)) { throw "Insertion des contrôles du configurateur impossible." }
-$controlsReplacement = '$1Controls.Add(vJoyButtonNumeric);' + [Environment]::NewLine +
-'$1Controls.Add(holdDelayLabel);' + [Environment]::NewLine +
-'$1Controls.Add(overlayHotkeyHoldNumeric);' + [Environment]::NewLine +
-'$1Controls.Add(closeDelayLabel);' + [Environment]::NewLine +
-'$1Controls.Add(overlayCloseDelayNumeric);' + [Environment]::NewLine +
-'$1Controls.Add(value6);'
-$c = [regex]::Replace($c, $controlsPattern, $controlsReplacement)
+$controlsAnchor = 'Controls\.Add\(value6\);'
+if (![regex]::IsMatch($c, $controlsAnchor)) { throw "Point d'insertion des contrôles du configurateur introuvable." }
+$controlsToAdd = 'Controls.Add(holdDelayLabel);' + [Environment]::NewLine +
+'		Controls.Add(overlayHotkeyHoldNumeric);' + [Environment]::NewLine +
+'		Controls.Add(closeDelayLabel);' + [Environment]::NewLine +
+'		Controls.Add(overlayCloseDelayNumeric);' + [Environment]::NewLine +
+'		'
+$c = [regex]::Replace($c, $controlsAnchor, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $controlsToAdd + $m.Value }, 1)
+
 
 $load = 'vJoyButtonNumeric\.Value = Math\.Max\(1, Math\.Min\(32, Convert\.ToInt32\(registryKey\.GetValue\("OverlayVJoyButton", 1\)\)\)\);'
 if (![regex]::IsMatch($c, $load)) { throw "Lecture du réglage vJoy introuvable." }
