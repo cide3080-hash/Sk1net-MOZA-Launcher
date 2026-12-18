@@ -23,6 +23,19 @@ jobs:
           Get-ChildItem -Path source -Recurse -Filter *.csproj | ForEach-Object { Write-Host $_.FullName }
 
 
+      - name: Apply long-press Alt+Enter before overlay launch
+        shell: pwsh
+        run: |
+          $file = "source/Sk1net Moza Launcher/Sk1netOverlayLauncher/LauncherForm.cs"
+          $source = Get-Content -LiteralPath $file -Raw
+          $pattern = '(?s)(if \(!alreadyRunning\)\s*\{\s*)(try\s*\{\s*Process\.Start)'
+          $matches = [regex]::Matches($source, $pattern)
+          if ($matches.Count -ne 1) {
+            throw "Impossible d'identifier de façon unique le lancement normal de l'overlay."
+          }
+          $source = [regex]::Replace($source, $pattern, '$1if (longPress) SendAltEnterAfterOverlayClose();' + "`r`n`t`t" + '$2', 1)
+          Set-Content -LiteralPath $file -Value $source -NoNewline -Encoding UTF8
+
       - name: Remove automatic AVR OFF handling
         shell: pwsh
         run: |
