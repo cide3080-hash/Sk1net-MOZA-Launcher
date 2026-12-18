@@ -105,6 +105,9 @@ try {
 
 $launcher = Get-Content -LiteralPath $launcherForm -Raw
 $config = Get-Content -LiteralPath $configForm -Raw
+Write-Host "CONFIGURATOR REGISTRY LINES:"
+Select-String -LiteralPath $configForm -Pattern 'StartupActions|ShutdownActions|registryKey.SetValue' | ForEach-Object { Write-Host $_.Line }
+$global:LASTEXITCODE = 0
 if (!$launcher.Contains("StartupActionDelays") -or !$launcher.Contains("configuredActionSequence")) {
   throw "La logique des délais individuels n'a pas été intégrée au Launcher."
 }
@@ -112,3 +115,4 @@ if (!$config.Contains("StartupActionDelays") -or !$config.Contains("shutdownDela
   throw "Les réglages des délais et de l'ordre ne sont pas présents dans le configurateur."
 }
 Write-Host "Délais individuels et ordre des applications restaurés."
+$global:LASTEXITCODE = 0
