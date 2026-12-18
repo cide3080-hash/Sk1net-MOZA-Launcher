@@ -2,7 +2,7 @@ name: Build Sk1net MOZA Launcher
 
 on:
   push:
-    branches: [main, build/alt-enter-maintien-fermeture-2026-12-18]
+    branches: [main, build/alt-enter-maintien-fermeture-2026-12-18, build/appui-bref-long-bascule-overlay]
   pull_request:
     branches: [main]
   workflow_dispatch:
