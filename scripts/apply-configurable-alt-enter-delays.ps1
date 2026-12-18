@@ -52,17 +52,6 @@ $c = $c.Replace($decl, $decl + @'
 $c = $c.Replace('ClientSize = new Size(900, 550);', 'ClientSize = new Size(900, 620);')
 $c = $c.Replace('MinimumSize = new Size(920, 590);', 'MinimumSize = new Size(920, 660);')
 
-$oldInfo = @'
-		Label value6 = new Label
-		{
-			Text = "Le raccourci clavier fonctionne globalement. vJoy est lu via le joystick Windows (WinMM).",
-			Left = 16,
-			Top = 471,
-			Width = 688,
-			Height = 34,
-			ForeColor = Color.DimGray
-		};
-'@
 $newInfo = @'
 		Label holdDelayLabel = new Label
 		{
@@ -110,9 +99,13 @@ $newInfo = @'
 			ForeColor = Color.DimGray
 		};
 '@
-if (!$c.Contains($oldInfo)) { throw "Zone d'information du configurateur introuvable." }
-$c = $c.Replace($oldInfo, $newInfo)
-$c = [regex]::Replace($c, '(?m)^\s*Top = 511,', '			Top = 575,')
+$value6Pattern = '(?s)Label\s+value6\s*=\s*new\s+Label\s*\{.*?\};'
+if (![regex]::IsMatch($c, $value6Pattern)) { throw "Contrôle d'information value6 introuvable dans le configurateur." }
+$c = [regex]::Replace($c, $value6Pattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $newInfo }, 1)
+$c = [regex]::Replace($c, 'ClientSize\s*=\s*new Size\(\d+,\s*\d+\);', 'ClientSize = new Size(900, 620);', 1)
+$c = [regex]::Replace($c, 'MinimumSize\s*=\s*new Size\(\d+,\s*\d+\);', 'MinimumSize = new Size(920, 660);', 1)
+$c = [regex]::Replace($c, '(?s)(Button\s+button10\s*=\s*new\s+Button\s*\{.*?Top\s*=\s*)\d+', '$1' + '575', 1)
+
 
 $controlsPattern = '(?m)^(\s*)Controls\.Add\(vJoyButtonNumeric\);\r?\n\s*Controls\.Add\(value6\);'
 if (![regex]::IsMatch($c, $controlsPattern)) { throw "Insertion des contrôles du configurateur impossible." }
