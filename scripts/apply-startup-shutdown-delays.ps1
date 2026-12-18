@@ -96,7 +96,6 @@ Set-Content -LiteralPath $launcherForm -Value $s -NoNewline -Encoding UTF8
 Push-Location $configRoot
 try {
   git apply --verbose (Join-Path $root "patches/configurator-delays-order.patch")
-  git apply --verbose (Join-Path $root "patches/configurator-final-hunks.patch")
 } finally { Pop-Location }
 
 $launcher = Get-Content -LiteralPath $launcherForm -Raw
