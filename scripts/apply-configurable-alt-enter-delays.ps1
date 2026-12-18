@@ -39,20 +39,24 @@ if (!$s.Contains($anchor)) { throw "Point d'insertion des méthodes de délai in
 $s = $s.Replace($anchor, $helper + $anchor)
 Set-Content -LiteralPath $launcher -Value $s -NoNewline -Encoding UTF8
 
-# Configurateur : contrôles
+# Configurateur : contrôles (remplacements littéraux pour éviter toute expansion PowerShell)
 $c = Get-Content -LiteralPath $config -Raw
-$decl = '	private readonly NumericUpDown vJoyButtonNumeric;'
-if (!$c.Contains($decl)) { throw "Déclaration vJoy introuvable." }
-$c = $c.Replace($decl, $decl + @'
+
+function Replace-Exact([string]$text, [string]$old, [string]$new, [string]$description) {
+	if (!$text.Contains($old)) { throw "Élément introuvable : $description" }
+	return $text.Replace($old, $new)
+}
+
+$c = Replace-Exact $c '	private readonly NumericUpDown vJoyButtonNumeric;' '	private readonly NumericUpDown vJoyButtonNumeric;
 
 	private readonly NumericUpDown overlayHotkeyHoldNumeric;
 
-	private readonly NumericUpDown overlayCloseDelayNumeric;
-'@)
-$c = $c.Replace('ClientSize = new Size(900, 550);', 'ClientSize = new Size(900, 620);')
-$c = $c.Replace('MinimumSize = new Size(920, 590);', 'MinimumSize = new Size(920, 660);')
+	private readonly NumericUpDown overlayCloseDelayNumeric;' 'déclarations des champs vJoy'
 
-$newInfo = @'
+$c = Replace-Exact $c '		ClientSize = new Size(900, 550);' '		ClientSize = new Size(900, 620);' 'taille fenêtre'
+$c = Replace-Exact $c '		MinimumSize = new Size(920, 590);' '		MinimumSize = new Size(920, 660);' 'taille minimale'
+
+$controls = @'
 		Label holdDelayLabel = new Label
 		{
 			Text = "Maintien du raccourci avant ouverture de l'overlay (100-2000 ms)",
@@ -89,44 +93,25 @@ $newInfo = @'
 			Increment = 50m,
 			Value = 1000m
 		};
-		Label value6 = new Label
-		{
-			Text = "Le raccourci clavier fonctionne globalement. vJoy est lu via le joystick Windows (WinMM).",
-			Left = 16,
-			Top = 540,
-			Width = 688,
-			Height = 28,
-			ForeColor = Color.DimGray
-		};
 '@
-$value6Pattern = '(?s)Label\s+value6\s*=\s*new\s+Label\s*\{.*?\};'
-if (![regex]::IsMatch($c, $value6Pattern)) { throw "Contrôle d'information value6 introuvable dans le configurateur." }
-$value6Match = [regex]::Match($c, $value6Pattern)
-if (!$value6Match.Success) { throw "Contrôle value6 introuvable." }
-$c = $c.Substring(0, $value6Match.Index) + $newInfo + $c.Substring($value6Match.Index + $value6Match.Length)
-$c = [regex]::Replace($c, 'ClientSize\s*=\s*new Size\(\d+,\s*\d+\);', 'ClientSize = new Size(900, 620);', 1)
-$c = [regex]::Replace($c, 'MinimumSize\s*=\s*new Size\(\d+,\s*\d+\);', 'MinimumSize = new Size(920, 660);', 1)
-$c = [regex]::Replace($c, '(?s)(Button\s+button10\s*=\s*new\s+Button\s*\{.*?Top\s*=\s*)\d+', '$1' + '575', 1)
+$c = Replace-Exact $c '		Label value6 = new Label' ($controls + '		Label value6 = new Label') 'position des nouveaux réglages'
 
+$c = Replace-Exact $c '		Controls.Add(value6);' '		Controls.Add(holdDelayLabel);
+		Controls.Add(overlayHotkeyHoldNumeric);
+		Controls.Add(closeDelayLabel);
+		Controls.Add(overlayCloseDelayNumeric);
+		Controls.Add(value6);' 'ajout des contrôles à la fenêtre'
 
-$controlsAnchor = 'Controls\.Add\(value6\);'
-if (![regex]::IsMatch($c, $controlsAnchor)) { throw "Point d'insertion des contrôles du configurateur introuvable." }
-$controlsToAdd = 'Controls.Add(holdDelayLabel);' + [Environment]::NewLine +
-'		Controls.Add(overlayHotkeyHoldNumeric);' + [Environment]::NewLine +
-'		Controls.Add(closeDelayLabel);' + [Environment]::NewLine +
-'		Controls.Add(overlayCloseDelayNumeric);' + [Environment]::NewLine +
-'		'
-$controlsMatch = [regex]::Match($c, $controlsAnchor)
-if (!$controlsMatch.Success) { throw "Point d'insertion des contrôles introuvable." }
-$c = $c.Substring(0, $controlsMatch.Index) + $controlsToAdd + $controlsMatch.Value + $c.Substring($controlsMatch.Index + $controlsMatch.Length)
+$c = Replace-Exact $c '			Top = 511,' '			Top = 575,' 'position du bouton Enregistrer'
+$c = Replace-Exact $c '			Top = 511,' '			Top = 575,' 'position du bouton Fermer'
 
+$c = Replace-Exact $c '				vJoyButtonNumeric.Value = Math.Max(1, Math.Min(32, Convert.ToInt32(registryKey.GetValue("OverlayVJoyButton", 1))));' '				vJoyButtonNumeric.Value = Math.Max(1, Math.Min(32, Convert.ToInt32(registryKey.GetValue("OverlayVJoyButton", 1))));
+				overlayHotkeyHoldNumeric.Value = Math.Max(100, Math.Min(2000, Convert.ToInt32(registryKey.GetValue("OverlayHotkeyHoldMilliseconds", 1000))));
+				overlayCloseDelayNumeric.Value = Math.Max(100, Math.Min(2000, Convert.ToInt32(registryKey.GetValue("OverlayCloseDelayMilliseconds", 1000))));' 'chargement des délais'
 
-$load = 'vJoyButtonNumeric\.Value = Math\.Max\(1, Math\.Min\(32, Convert\.ToInt32\(registryKey\.GetValue\("OverlayVJoyButton", 1\)\)\)\);'
-if (![regex]::IsMatch($c, $load)) { throw "Lecture du réglage vJoy introuvable." }
-$c = [regex]::Replace($c, $load, '$0' + [Environment]::NewLine + '				overlayHotkeyHoldNumeric.Value = Math.Max(100, Math.Min(2000, Convert.ToInt32(registryKey.GetValue("OverlayHotkeyHoldMilliseconds", 1000))));' + [Environment]::NewLine + '				overlayCloseDelayNumeric.Value = Math.Max(100, Math.Min(2000, Convert.ToInt32(registryKey.GetValue("OverlayCloseDelayMilliseconds", 1000))));', 1)
+$c = Replace-Exact $c '				registryKey.SetValue("OverlayVJoyButton", (int)vJoyButtonNumeric.Value, RegistryValueKind.DWord);' '				registryKey.SetValue("OverlayVJoyButton", (int)vJoyButtonNumeric.Value, RegistryValueKind.DWord);
+				registryKey.SetValue("OverlayHotkeyHoldMilliseconds", (int)overlayHotkeyHoldNumeric.Value, RegistryValueKind.DWord);
+				registryKey.SetValue("OverlayCloseDelayMilliseconds", (int)overlayCloseDelayNumeric.Value, RegistryValueKind.DWord);' 'enregistrement des délais'
 
-$save = 'registryKey\.SetValue\("OverlayVJoyButton", \(int\)vJoyButtonNumeric\.Value, RegistryValueKind\.DWord\);'
-if (![regex]::IsMatch($c, $save)) { throw "Enregistrement du réglage vJoy introuvable." }
-$c = [regex]::Replace($c, $save, '$0' + [Environment]::NewLine + '				registryKey.SetValue("OverlayHotkeyHoldMilliseconds", (int)overlayHotkeyHoldNumeric.Value, RegistryValueKind.DWord);' + [Environment]::NewLine + '				registryKey.SetValue("OverlayCloseDelayMilliseconds", (int)overlayCloseDelayNumeric.Value, RegistryValueKind.DWord);', 1)
 Set-Content -LiteralPath $config -Value $c -NoNewline -Encoding UTF8
 Write-Host "Délais ALT+ENTER configurables ajoutés (100 à 2000 ms, défaut 1000 ms)."
