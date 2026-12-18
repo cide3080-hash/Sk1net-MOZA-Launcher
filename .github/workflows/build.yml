@@ -46,6 +46,10 @@ jobs:
         shell: pwsh
         run: ./scripts/apply-alt-enter-on-overlay-close.ps1
 
+      - name: Apply long-press Alt+Enter for all games
+        shell: pwsh
+        run: ./scripts/apply-long-press-all-games.ps1
+
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
