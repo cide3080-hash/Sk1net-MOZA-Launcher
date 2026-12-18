@@ -205,7 +205,7 @@ $overlayMethod = @'
 						existingProcess.Dispose();
 					}
 					Process.Start(processStartInfo);
-					System.Threading.Tasks.Task.Run(() =>
+					System.Threading.Thread watcherThread = new System.Threading.Thread(() =>
 					{
 						Process overlayProcess = null;
 						DateTime startDeadline = DateTime.Now.AddSeconds(15);
@@ -234,6 +234,8 @@ $overlayMethod = @'
 							overlayProcess.Dispose();
 						}
 					});
+					watcherThread.IsBackground = true;
+					watcherThread.Start();
 				}
 				else
 				{
