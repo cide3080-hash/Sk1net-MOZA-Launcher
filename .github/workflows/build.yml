@@ -20,6 +20,10 @@ jobs:
           Expand-Archive -LiteralPath "Sk1net_Moza_Launcher_Actions.zip" -DestinationPath "source" -Force
           Get-ChildItem -Path source -Recurse -Filter *.csproj | ForEach-Object { Write-Host $_.FullName }
 
+      - name: Apply Alt+Enter long-press shortcut
+        shell: pwsh
+        run: ./scripts/apply-alt-enter-long-press.ps1
+
       - name: Apply resizable configurator source
         shell: pwsh
         run: |
