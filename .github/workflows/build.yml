@@ -36,6 +36,19 @@ jobs:
           $source = [regex]::Replace($source, $pattern, '$1if (longPress) SendAltEnterAfterOverlayClose();' + "`r`n`t`t" + '$2', 1)
           Set-Content -LiteralPath $file -Value $source -NoNewline -Encoding UTF8
 
+      - name: Lower Save and Close buttons slightly
+        shell: pwsh
+        run: |
+          $file = "source/Sk1net Moza Launcher Config/Sk1netOverlayLauncherConfig/ConfigForm.cs"
+          $source = Get-Content -LiteralPath $file -Raw
+          $source = [regex]::Replace($source, '(?s)(Text = "Enregistrer",\s*Left = 492,\s*Top = )645', '${1}655', 1)
+          $source = [regex]::Replace($source, '(?s)(Text = "Fermer",\s*Left = 604,\s*Top = )645', '${1}655', 1)
+          if ($source -notmatch 'Text = "Enregistrer",\s*Left = 492,\s*Top = 655' -or
+              $source -notmatch 'Text = "Fermer",\s*Left = 604,\s*Top = 655') {
+            throw "Impossible de déplacer précisément les boutons Enregistrer et Fermer."
+          }
+          Set-Content -LiteralPath $file -Value $source -NoNewline -Encoding UTF8
+
       - name: Remove automatic AVR OFF handling
         shell: pwsh
         run: |
