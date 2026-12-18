@@ -2,7 +2,7 @@ name: Build Sk1net MOZA Launcher
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/alt-enter-long-press]
   pull_request:
     branches: [main]
   workflow_dispatch:
