@@ -2,7 +2,7 @@ name: Build Sk1net MOZA Launcher
 
 on:
   push:
-    branches: [main]
+    branches: [main, fix/alt-enter-on-overlay-close-known-good]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -41,6 +41,10 @@ jobs:
       - name: Remove automatic EXE launch and shutdown section
         shell: pwsh
         run: ./scripts/remove-auto-exe-section.ps1
+
+      - name: Apply ALT+ENTER after overlay closes
+        shell: pwsh
+        run: ./scripts/apply-alt-enter-on-overlay-close.ps1
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
