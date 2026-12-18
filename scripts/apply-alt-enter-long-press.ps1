@@ -97,14 +97,11 @@ $helpers = @'
 		bool keyDown = (GetAsyncKeyState((int)configuredHotkeyKey) & 0x8000) != 0;
 		if (hotkeyPressPending && !longPressTriggered && keyDown && hotkeyPressStopwatch.ElapsedMilliseconds >= LongPressThresholdMs)
 		{
-			if (IsIRacingForeground())
-			{
-				SendAltEnter();
-				restoreFullscreenOnOverlayClose = true;
-				longPressTriggered = true;
-				overlayOpenPending = true;
-				overlayOpenAt = hotkeyPressStopwatch.ElapsedMilliseconds + OverlayOpenDelayMs;
-			}
+			SendAltEnter();
+			restoreFullscreenOnOverlayClose = true;
+			longPressTriggered = true;
+			overlayOpenPending = true;
+			overlayOpenAt = hotkeyPressStopwatch.ElapsedMilliseconds + OverlayOpenDelayMs;
 		}
 		if (hotkeyPressPending && !keyDown)
 		{
