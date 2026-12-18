@@ -1,18 +1,14 @@
 $ErrorActionPreference = "Stop"
 $file = "source/Sk1net Moza Launcher/Sk1netOverlayLauncher/LauncherForm.cs"
 $source = Get-Content -LiteralPath $file -Raw
-$nl = [string][char]10
-$crlf = [string][char]13 + [string][char]10
-$source = $source.Replace($crlf, $nl)
 
-function Replace-Once([string]$old, [string]$new, [string]$label) {
-    $old = $old.Replace($script:crlf, $script:nl)
-    $new = $new.Replace($script:crlf, $script:nl)
-    if (-not $script:source.Contains($old)) { throw "Patch point introuvable: $label" }
-    $script:source = $script:source.Replace($old, $new)
+function Replace-One([string]$inputText, [string]$pattern, [string]$replacement, [string]$label) {
+    $count = [regex]::Matches($inputText, $pattern).Count
+    if ($count -ne 1) { throw "Patch point '$label': attendu 1, trouve $count" }
+    return [regex]::Replace($inputText, $pattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $replacement }, 1)
 }
 
-Replace-Once ("private const int OverlayHotkeyId = 20737;" + $nl) @"
+$source = Replace-One $source 'private const int OverlayHotkeyId = 20737;' @'
 private const int OverlayHotkeyId = 20737;
 
 	private const int LongPressThresholdMs = 900;
@@ -20,9 +16,9 @@ private const int OverlayHotkeyId = 20737;
 	private const int OverlayOpenDelayMs = 350;
 
 	private const byte KEYEVENTF_KEYUP = 2;
-"@ "hotkey constants"
+'@ "hotkey constants"
 
-Replace-Once ("private bool vJoyWasPressed;" + $nl) @"
+$source = Replace-One $source 'private bool vJoyWasPressed;' @'
 private bool vJoyWasPressed;
 
 	private System.Windows.Forms.Timer hotkeyPressTimer;
@@ -38,29 +34,25 @@ private bool vJoyWasPressed;
 	private bool overlayOpenPending;
 
 	private long overlayOpenAt;
-"@ "hotkey fields"
+'@ "hotkey fields"
 
-Replace-Once ("		vJoyTimer.Start();" + $nl + "	}") @"
-		vJoyTimer.Start();
+$source = Replace-One $source 'vJoyTimer\.Start\(\);\s*\r?\n\s*\}' @'
+vJoyTimer.Start();
 		hotkeyPressStopwatch = new Stopwatch();
 		hotkeyPressTimer = new System.Windows.Forms.Timer();
 		hotkeyPressTimer.Interval = 20;
 		hotkeyPressTimer.Tick += (object sender, EventArgs e) => CheckHotkeyLongPress();
-	}"@ "timer initialization"
+	}'@ "timer initialization"
 
-$oldWnd = "		if (m.Msg == 786 && m.WParam.ToInt32() == 20737)" + $nl + "		{" + $nl + "			OpenOverlay();" + $nl + "			return;" + $nl + "		}"
-$newWnd = @"
-		if (m.Msg == 786 && m.WParam.ToInt32() == OverlayHotkeyId)
+$source = Replace-One $source 'if \(m\.Msg == 786 && m\.WParam\.ToInt32\(\) == 20737\)\s*\{\s*OpenOverlay\(\);\s*return;\s*\}' @'
+if (m.Msg == 786 && m.WParam.ToInt32() == OverlayHotkeyId)
 		{
 			BeginHotkeyPress();
 			return;
-		}
-"@
-Replace-Once $oldWnd $newWnd "WM_HOTKEY handler"
+		}'@ "WM_HOTKEY handler"
 
-$oldDll = '	[DllImport("user32.dll", SetLastError = true)]' + $nl + '	private static extern bool RegisterHotKey'
-$newDll = @'
-	[DllImport("user32.dll")]
+$source = Replace-One $source '\[DllImport\("user32\.dll", SetLastError = true\)\]\s*private static extern bool RegisterHotKey' @'
+[DllImport("user32.dll")]
 	private static extern short GetAsyncKeyState(int vKey);
 
 	[DllImport("user32.dll", SetLastError = true)]
@@ -73,22 +65,13 @@ $newDll = @'
 	private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
 
 	[DllImport("user32.dll", SetLastError = true)]
-	private static extern bool RegisterHotKey
-'@
-Replace-Once $oldDll $newDll "Win32 declarations"
+	private static extern bool RegisterHotKey'@ "Win32 declarations"
 
-$oldRegister = @'
-				uint vk = Convert.ToUInt32(registryKey.GetValue("OverlayHotkeyKey", 119));
-				uint num = Convert.ToUInt32(registryKey.GetValue("OverlayHotkeyModifiers", 0));
-				RegisterHotKey(Handle, 20737, num | 0x4000, vk);
-'@
-$newRegister = @'
-				uint vk = Convert.ToUInt32(registryKey.GetValue("OverlayHotkeyKey", 119));
+$source = Replace-One $source 'uint vk = Convert\.ToUInt32\(registryKey\.GetValue\("OverlayHotkeyKey", 119\)\);\s*uint num = Convert\.ToUInt32\(registryKey\.GetValue\("OverlayHotkeyModifiers", 0\)\);\s*RegisterHotKey\(Handle, 20737, num \| 0x4000, vk\);' @'
+uint vk = Convert.ToUInt32(registryKey.GetValue("OverlayHotkeyKey", 119));
 				uint num = Convert.ToUInt32(registryKey.GetValue("OverlayHotkeyModifiers", 0));
 				configuredHotkeyKey = vk;
-				RegisterHotKey(Handle, OverlayHotkeyId, num | 0x4000, vk);
-'@
-Replace-Once $oldRegister $newRegister "configured hotkey registration"
+				RegisterHotKey(Handle, OverlayHotkeyId, num | 0x4000, vk);'@ "configured hotkey registration"
 
 $helpers = @'
 
@@ -172,11 +155,11 @@ $helpers = @'
 		keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
 	}
 '@
-Replace-Once ($nl + "	private bool IsOverlayButtonEnabled()") ($helpers + $nl + "	private bool IsOverlayButtonEnabled()") "long press helper methods"
 
-$oldDispose = "			vJoyTimer.Dispose();" + $nl + "			vJoyTimer = null;" + $nl + "		}"
-$newDispose = @"
-			vJoyTimer.Dispose();
+$source = Replace-One $source '\r?\n\s*private bool IsOverlayButtonEnabled\(\)' ($helpers + [string][char]10 + '    private bool IsOverlayButtonEnabled()') "long press methods"
+
+$source = Replace-One $source 'vJoyTimer\.Dispose\(\);\s*vJoyTimer = null;\s*\}' @'
+vJoyTimer.Dispose();
 			vJoyTimer = null;
 		}
 		if (hotkeyPressTimer != null)
@@ -184,9 +167,7 @@ $newDispose = @"
 			hotkeyPressTimer.Stop();
 			hotkeyPressTimer.Dispose();
 			hotkeyPressTimer = null;
-		}
-"@
-Replace-Once $oldDispose $newDispose "timer cleanup"
+		}'@ "timer cleanup"
 
 Set-Content -LiteralPath $file -Value $source -NoNewline -Encoding UTF8
 Write-Host "Alt+Enter long-press patch applied."
