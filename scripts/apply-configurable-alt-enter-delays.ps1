@@ -5,20 +5,15 @@ if (!(Test-Path $launcher) -or !(Test-Path $config)) { throw "Sources Launcher/c
 
 # Launcher : seuil de maintien configurable
 $s = Get-Content -LiteralPath $launcher -Raw
-$s = [regex]::Replace($s, '(?m)^\s*private const int OverlayHotkeyHoldMilliseconds = 1000;\s*\r?\n', '')
-$hold = '(DateTime.UtcNow - keyboardHotkeyPressedAt).TotalMilliseconds >= 1000.0'
-if (!$s.Contains($hold)) { throw "Seuil de maintien ALT+ENTER introuvable." }
-$s = $s.Replace($hold, '(DateTime.UtcNow - keyboardHotkeyPressedAt).TotalMilliseconds >= GetOverlayHotkeyHoldMilliseconds()')
-$closePattern = 'Thread\.Sleep\(1000\);(\s*SendAltEnterAfterOverlayClose\(\);)'
-if ([regex]::Matches($s, $closePattern).Count -lt 1) { throw "Délai après fermeture introuvable." }
-# Le délai se trouve juste après l'attente de fin du processus overlay.
-$s = [regex]::Replace($s, $closePattern, 'Thread.Sleep(GetOverlayCloseDelayMilliseconds());$1', 1)
-$helper = @'
-	private static int GetOverlayHotkeyHoldMilliseconds()
-	{
-		return ReadOverlayDelaySetting("OverlayHotkeyHoldMilliseconds", 1000);
-	}
+$constantPattern = '(?m)^\s*private const int OverlayHotkeyHoldMilliseconds\s*=\s*1000\s*;\s*\r?\n'
+if (![regex]::IsMatch($s, $constantPattern)) { throw "Constante du maintien ALT+ENTER introuvable." }
+$s = [regex]::Replace($s, $constantPattern, '	private static int OverlayHotkeyHoldMilliseconds => ReadOverlayDelaySetting("OverlayHotkeyHoldMilliseconds", 1000);' + [Environment]::NewLine, 1)
 
+$closePattern = 'Thread\.Sleep\(1000\);\s*(?=SendAltEnterAfterOverlayClose\(\);)'
+if (![regex]::IsMatch($s, $closePattern)) { throw "Délai après fermeture introuvable." }
+$s = [regex]::Replace($s, $closePattern, 'Thread.Sleep(GetOverlayCloseDelayMilliseconds());' + [Environment]::NewLine + '					', 1)
+
+$helper = @'
 	private static int GetOverlayCloseDelayMilliseconds()
 	{
 		return ReadOverlayDelaySetting("OverlayCloseDelayMilliseconds", 1000);
