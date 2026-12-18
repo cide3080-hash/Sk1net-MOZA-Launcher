@@ -95,7 +95,12 @@ Set-Content -LiteralPath $launcherForm -Value $s -NoNewline -Encoding UTF8
 
 Push-Location $configRoot
 try {
-  git apply --verbose (Join-Path $root "patches/configurator-delays-order.patch")
+  & git apply --reject --verbose (Join-Path $root "patches/configurator-delays-order.patch")
+  $mainPatchExit = $LASTEXITCODE
+  Write-Host "Configurateur: code retour patch principal = $mainPatchExit"
+  & git apply --reject --verbose (Join-Path $root "patches/configurator-final-hunks.patch")
+  $finalPatchExit = $LASTEXITCODE
+  Write-Host "Configurateur: code retour patch complémentaire = $finalPatchExit"
 } finally { Pop-Location }
 
 $launcher = Get-Content -LiteralPath $launcherForm -Raw
