@@ -1,0 +1,41 @@
+name: Build latest uploaded configurator
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [build/latest-configurateur-delays]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Extract exact uploaded configurator
+        shell: pwsh
+        run: |
+          $bytes = [Convert]::FromBase64String((Get-Content 'build-input/latest-configurator.zip.b64' -Raw))
+          [IO.File]::WriteAllBytes('latest-configurator.zip', $bytes)
+          Expand-Archive -LiteralPath 'latest-configurator.zip' -DestinationPath 'configurator' -Force
+          if (!(Test-Path 'configurator/Sk1net-Moza-Launcher-Config.csproj')) { throw 'Project file missing from uploaded ZIP.' }
+      - name: Build configurator
+        shell: pwsh
+        run: dotnet build 'configurator/Sk1net-Moza-Launcher-Config.csproj' --configuration Release
+      - name: Collect EXE
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          $exe = Get-ChildItem 'configurator/bin/Release' -Recurse -Filter '*.exe' | Select-Object -First 1
+          if (!$exe) { throw 'No EXE produced.' }
+          Copy-Item $exe.FullName 'artifacts/'
+          Get-ChildItem artifacts
+      - name: Upload configurator
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sk1net-MOZA-Configurator-latest
+          path: artifacts/*.exe
+          if-no-files-found: error
