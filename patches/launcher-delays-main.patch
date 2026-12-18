@@ -1,0 +1,104 @@
+--- a/Sk1netOverlayLauncher/LauncherForm.cs
++++ b/Sk1netOverlayLauncher/LauncherForm.cs
+@@ -127,6 +127,8 @@
+ 	private System.Windows.Forms.Timer vJoyTimer;
+ 
+ 	private bool vJoyWasPressed;
++
++	private int configuredActionSequence;
+ 
+ 	private static readonly Guid GUID_DEVINTERFACE_HID = new Guid("4D1E55B2-F16F-11CF-88CB-001111000030");
+ 
+@@ -416,33 +418,59 @@
+-	private void RunConfiguredActions(string valueName)
+-	{
+-		try
+-		{
+-			using (RegistryKey key = Registry.CurrentUser.OpenSubKey("Software\\Sk1netOverlayLauncher", false))
+-			{
+-				if (key == null || !(key.GetValue(valueName, new string[0], RegistryValueOptions.DoNotExpandEnvironmentNames) is string[] paths)) return;
+-				foreach (string path in paths)
+-				{
+-					if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) continue;
+-					try
+-					{
+-						ProcessStartInfo info = new ProcessStartInfo();
+-						info.WorkingDirectory = Path.GetDirectoryName(path);
+-						if (string.Equals(Path.GetExtension(path), ".ps1", StringComparison.OrdinalIgnoreCase))
+-						{
+-							info.FileName = "powershell.exe";
+-							info.Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + path + "\"";
+-							info.UseShellExecute = false;
+-						}
+-						else
+-						{
+-							info.FileName = path;
+-							info.UseShellExecute = true;
+-						}
+-						Process.Start(info);
+-					}
+-					catch { }
+-				}
+-			}
+-		}
+-		catch { }
+-	}
++	private void RunConfiguredActions(string valueName)
++	{
++		try
++		{
++			string[] paths;
++			string[] delays;
++			string delaysName = valueName == "StartupActions" ? "StartupActionDelays" : "ShutdownActionDelays";
++			using (RegistryKey key = Registry.CurrentUser.OpenSubKey("Software\\Sk1netOverlayLauncher", false))
++			{
++				if (key == null || !(key.GetValue(valueName, new string[0], RegistryValueOptions.DoNotExpandEnvironmentNames) is string[] configuredPaths)) return;
++				paths = (string[])configuredPaths.Clone();
++				delays = key.GetValue(delaysName, new string[0], RegistryValueOptions.DoNotExpandEnvironmentNames) as string[] ?? new string[0];
++				delays = (string[])delays.Clone();
++			}
++			int sequence = Interlocked.Increment(ref configuredActionSequence);
++			ThreadPool.QueueUserWorkItem(delegate
++			{
++				for (int i = 0; i < paths.Length; i++)
++				{
++					if (sequence != Interlocked.CompareExchange(ref configuredActionSequence, 0, 0)) return;
++					string path = paths[i];
++					if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) continue;
++					double delaySeconds = 0.0;
++					if (i < delays.Length) double.TryParse(delays[i], System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out delaySeconds);
++					if (delaySeconds > 0.0)
++					{
++						int delayMs = (int)Math.Max(0.0, Math.Min(600.0, delaySeconds) * 1000.0);
++						int waited = 0;
++						while (waited < delayMs && sequence == Interlocked.CompareExchange(ref configuredActionSequence, 0, 0))
++						{
++							int slice = Math.Min(100, delayMs - waited);
++							Thread.Sleep(slice);
++							waited += slice;
++						}
++						if (sequence != Interlocked.CompareExchange(ref configuredActionSequence, 0, 0)) return;
++					}
++					try
++					{
++						ProcessStartInfo info = new ProcessStartInfo();
++						info.WorkingDirectory = Path.GetDirectoryName(path);
++						if (string.Equals(Path.GetExtension(path), ".ps1", StringComparison.OrdinalIgnoreCase))
++						{
++							info.FileName = "powershell.exe";
++							info.Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + path + "\"";
++							info.UseShellExecute = false;
++						}
++						else
++						{
++							info.FileName = path;
++							info.UseShellExecute = true;
++						}
++						Process.Start(info);
++					}
++					catch { }
++				}
++			});
++		}
++		catch { }
++	}
