@@ -14,11 +14,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Extract source archive
+      - name: Extract ALT+ENTER launcher source
         shell: pwsh
         run: |
-          Expand-Archive -LiteralPath "Sk1net_Moza_Launcher_Actions.zip" -DestinationPath "source" -Force
-          Get-ChildItem -Path source -Recurse -Filter *.csproj | ForEach-Object { Write-Host $_.FullName }
+          $launcherDir = "source/Sk1net Moza Launcher"
+          New-Item -ItemType Directory -Force -Path $launcherDir | Out-Null
+          Expand-Archive -LiteralPath "lo-alt-enter-maintien.zip" -DestinationPath $launcherDir -Force
+          $project = Join-Path $launcherDir "Sk1net-Moza-Launcher.csproj"
+          $form = Join-Path $launcherDir "Sk1netOverlayLauncher/LauncherForm.cs"
+          if (!(Test-Path $project) -or !(Test-Path $form)) {
+            throw "Le ZIP ALT+ENTER ne contient pas la structure attendue du Launcher."
+          }
+          $source = Get-Content -LiteralPath $form -Raw
+          if (!$source.Contains("OverlayHotkeyHoldMilliseconds") -or !$source.Contains("SendAltEnterAfterOverlayClose")) {
+            throw "La source extraite ne contient pas la logique ALT+ENTER attendue."
+          }
+          Write-Host "Source ALT+ENTER vérifiée : $project"
 
       - name: Apply resizable configurator source
         shell: pwsh
@@ -53,7 +64,7 @@ jobs:
 
       - name: Build Configurator
         shell: pwsh
-        run: dotnet build "source/Sk1net Moza Launcher Config/Sk1net-Moza-Launcher-Config.csproj" --configuration Release
+        run: dotnet build "source/Sk1net Moza Launcher Config/Sk1net-MOZA-Launcher-Config.csproj" --configuration Release
 
       - name: Collect executables
         shell: pwsh
