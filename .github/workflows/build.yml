@@ -22,10 +22,6 @@ jobs:
           Move-Item -LiteralPath "source/Nouveau dossier" -Destination "source/Sk1net Moza Launcher Config"
           Get-ChildItem -Path source -Recurse -Filter *.csproj | ForEach-Object { Write-Host $_.FullName }
 
-      - name: Apply resizable configurator source
-        shell: pwsh
-        run: |
-          Expand-Archive -LiteralPath "Sk1net-MOZA-Launcher-Config-Source.zip" -DestinationPath "source/Sk1net Moza Launcher Config" -Force
 
       - name: Remove automatic AVR OFF handling
         shell: pwsh
