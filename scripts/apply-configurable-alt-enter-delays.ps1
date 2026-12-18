@@ -102,8 +102,7 @@ $c = Replace-Exact $c '		Controls.Add(value6);' '		Controls.Add(holdDelayLabel);
 		Controls.Add(overlayCloseDelayNumeric);
 		Controls.Add(value6);' 'ajout des contrôles à la fenêtre'
 
-$c = Replace-Exact $c '			Top = 511,' '			Top = 575,' 'position du bouton Enregistrer'
-$c = Replace-Exact $c '			Top = 511,' '			Top = 575,' 'position du bouton Fermer'
+$c = Replace-Exact $c '			Top = 511,' '			Top = 575,' 'position des boutons Enregistrer et Fermer'
 
 $c = Replace-Exact $c '				vJoyButtonNumeric.Value = Math.Max(1, Math.Min(32, Convert.ToInt32(registryKey.GetValue("OverlayVJoyButton", 1))));' '				vJoyButtonNumeric.Value = Math.Max(1, Math.Min(32, Convert.ToInt32(registryKey.GetValue("OverlayVJoyButton", 1))));
 				overlayHotkeyHoldNumeric.Value = Math.Max(100, Math.Min(2000, Convert.ToInt32(registryKey.GetValue("OverlayHotkeyHoldMilliseconds", 1000))));
