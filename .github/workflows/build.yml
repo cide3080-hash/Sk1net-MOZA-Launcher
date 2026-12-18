@@ -57,6 +57,10 @@ jobs:
         shell: pwsh
         run: ./scripts/apply-configurable-alt-enter-delays.ps1
 
+      - name: Restore per-application startup and shutdown delays
+        shell: pwsh
+        run: ./scripts/apply-startup-shutdown-delays.ps1
+
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
         with:
