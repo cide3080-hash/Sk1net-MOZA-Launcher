@@ -197,25 +197,43 @@ $overlayMethod = @'
 				processStartInfo.UseShellExecute = true;
 				if (restoreAfterClose)
 				{
-					Process overlayProcess = new Process();
-					overlayProcess.StartInfo = processStartInfo;
-					overlayProcess.EnableRaisingEvents = true;
-					overlayProcess.Exited += (object sender, EventArgs e) =>
+					string overlayProcessName = Path.GetFileNameWithoutExtension(text);
+					System.Collections.Generic.HashSet<int> existingProcessIds = new System.Collections.Generic.HashSet<int>();
+					foreach (Process existingProcess in Process.GetProcessesByName(overlayProcessName))
 					{
+						existingProcessIds.Add(existingProcess.Id);
+						existingProcess.Dispose();
+					}
+					Process.Start(processStartInfo);
+					System.Threading.Tasks.Task.Run(() =>
+					{
+						Process overlayProcess = null;
+						DateTime startDeadline = DateTime.Now.AddSeconds(15);
+						while (overlayProcess == null && DateTime.Now < startDeadline)
+						{
+							foreach (Process candidate in Process.GetProcessesByName(overlayProcessName))
+							{
+								if (!existingProcessIds.Contains(candidate.Id))
+								{
+									overlayProcess = candidate;
+									break;
+								}
+								candidate.Dispose();
+							}
+							if (overlayProcess == null) System.Threading.Thread.Sleep(100);
+						}
+						if (overlayProcess == null) return;
 						try
 						{
-							System.Threading.Thread.Sleep(300);
+							while (!overlayProcess.HasExited) System.Threading.Thread.Sleep(100);
+							System.Threading.Thread.Sleep(1000);
 							SendAltEnter();
 						}
 						finally
 						{
 							overlayProcess.Dispose();
 						}
-					};
-					if (!overlayProcess.Start())
-					{
-						overlayProcess.Dispose();
-					}
+					});
 				}
 				else
 				{
