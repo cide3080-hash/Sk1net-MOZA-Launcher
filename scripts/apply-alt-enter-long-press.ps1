@@ -1,9 +1,13 @@
 $ErrorActionPreference = "Stop"
 $file = "source/Sk1net Moza Launcher/Sk1netOverlayLauncher/LauncherForm.cs"
 $source = Get-Content -LiteralPath $file -Raw
-$nl = [Environment]::NewLine
+$nl = [string][char]10
+$crlf = [string][char]13 + [string][char]10
+$source = $source.Replace($crlf, $nl)
 
 function Replace-Once([string]$old, [string]$new, [string]$label) {
+    $old = $old.Replace($script:crlf, $script:nl)
+    $new = $new.Replace($script:crlf, $script:nl)
     if (-not $script:source.Contains($old)) { throw "Patch point introuvable: $label" }
     $script:source = $script:source.Replace($old, $new)
 }
