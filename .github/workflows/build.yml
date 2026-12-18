@@ -33,6 +33,10 @@ jobs:
             Write-Host ("--- {0}:{1} ---" -f $file, $hit.LineNumber)
             for ($i = $start; $i -le $end; $i++) { Write-Host ("{0}: {1}" -f $i, $lines[$i - 1]) }
           }
+          Write-Host "--- OpenOverlay complete implementation ---"
+          for ($i = 714; $i -le [Math]::Min($lines.Count, 810); $i++) { Write-Host ("{0}: {1}" -f $i, $lines[$i - 1]) }
+          Write-Host "--- process tracking fields and methods ---"
+          Select-String -Path $file -Pattern 'startedExecutablePaths|Process\.GetProcesses|EnableRaisingEvents|Exited|ProcessStartInfo|Process\.Start|FindExecutableRunning' -Context 3,8
 
       - name: Apply Alt+Enter long-press shortcut
         shell: pwsh
