@@ -6,37 +6,25 @@ if ($source.Contains("RunFullscreenExitSequenceThenOpenOverlay")) {
     Write-Host "La séquence ALT+ENTER est déjà présente."
     exit 0
 }
-if (-not $source.Contains("using System.Threading;")) { throw "L'import System.Threading est absent." }
+
+if (-not $source.Contains("using System.Threading;")) {
+    $source = $source.Replace("using System.Windows.Forms;", "using System.Threading;" + [Environment]::NewLine + "using System.Windows.Forms;")
+}
 
 $tab = [string][char]9
-$source = [regex]::Replace($source, '(?m)^(\s*private int configuredActionSequence;\s*)$', ('$1' + [Environment]::NewLine + $tab + 'private int keyboardHotkeySequenceRunning;'), 1)
+$fieldPattern = '(?m)^(\s*private static readonly Guid GUID_DEVINTERFACE_HID)'
+if ($source -notmatch 'keyboardHotkeySequenceRunning') {
+    $source = [regex]::Replace($source, $fieldPattern, ($tab + 'private int keyboardHotkeySequenceRunning;' + [Environment]::NewLine + '$1'), 1)
+}
 if (-not $source.Contains("keyboardHotkeySequenceRunning")) { throw "Impossible d'ajouter le verrou anti-répétition." }
 
-$oldHandler = @'
-		if (m.Msg == 786 && m.WParam.ToInt32() == 20737)
-		{
-			OpenOverlay();
-			return;
-		}
-'@
-$newHandler = @'
-		if (m.Msg == 786 && m.WParam.ToInt32() == 20737)
-		{
-			RunFullscreenExitSequenceThenOpenOverlay();
-			return;
-		}
-'@
-if (-not $source.Contains($oldHandler)) { throw "Le gestionnaire WM_HOTKEY attendu est introuvable." }
-$source = $source.Replace($oldHandler, $newHandler)
+$handlerPattern = '(?s)(if\s*\(m\.Msg\s*==\s*786\s*&&\s*m\.WParam\.ToInt32\(\)\s*==\s*20737\)\s*\{\s*)OpenOverlay\(\);'
+if ($source -notmatch $handlerPattern) { throw "Le gestionnaire WM_HOTKEY attendu est introuvable." }
+$source = [regex]::Replace($source, $handlerPattern, '$1RunFullscreenExitSequenceThenOpenOverlay();', 1)
 
-$anchor = @'
-	[DllImport("user32.dll", SetLastError = true)]
-	private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
-
-'@
-$addition = @'
-	[DllImport("user32.dll", SetLastError = true)]
-	private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+$methodPattern = '(?s)(private static extern bool UnregisterHotKey\(IntPtr hWnd, int id\);\s*)'
+if ($source -notmatch $methodPattern) { throw "La déclaration UnregisterHotKey est introuvable." }
+$method = @'
 
 	private const byte VK_LMENU = 0xA4;
 	private const byte VK_RETURN = 0x0D;
@@ -79,9 +67,7 @@ $addition = @'
 			}
 		});
 	}
-
 '@
-if (-not $source.Contains($anchor)) { throw "Le point d'insertion des déclarations clavier est introuvable." }
-$source = $source.Replace($anchor, $addition)
+$source = [regex]::Replace($source, $methodPattern, ('$1' + $method), 1)
 Set-Content -LiteralPath $file -Value $source -NoNewline -Encoding UTF8
 Write-Host "Séquence ALT gauche + ENTER intégrée."
