@@ -43,9 +43,9 @@ jobs:
         shell: pwsh
         run: ./scripts/remove-auto-exe-section.ps1
 
-      - name: Apply ALT+ENTER fullscreen exit sequence
+      - name: Apply configured shortcut one-second hold
         shell: pwsh
-        run: ./scripts/apply-alt-enter-sequence.ps1
+        run: ./scripts/apply-configured-hotkey-1s-hold.ps1
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
