@@ -3,7 +3,7 @@ name: Build Sk1net MOZA Launcher
 
 on:
   push:
-    branches: [main, feature/alt-enter-long-press]
+    branches: [main, feature/alt-enter-long-press, feature/restore-fullscreen-on-overlay-close]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -20,6 +20,19 @@ jobs:
         run: |
           Expand-Archive -LiteralPath "Sk1net_Moza_Launcher_Actions.zip" -DestinationPath "source" -Force
           Get-ChildItem -Path source -Recurse -Filter *.csproj | ForEach-Object { Write-Host $_.FullName }
+
+      - name: Inspect overlay lifecycle for fullscreen restore
+        shell: pwsh
+        run: |
+          $file = "source/Sk1net Moza Launcher/Sk1netOverlayLauncher/LauncherForm.cs"
+          $lines = Get-Content -LiteralPath $file
+          $hits = Select-String -Path $file -Pattern 'OpenOverlay|FormClosed|FormClosing|\.Close\(|Dispose\(|Closed|Closing|VisibleChanged' 
+          foreach ($hit in $hits) {
+            $start = [Math]::Max(1, $hit.LineNumber - 8)
+            $end = [Math]::Min($lines.Count, $hit.LineNumber + 12)
+            Write-Host ("--- {0}:{1} ---" -f $file, $hit.LineNumber)
+            for ($i = $start; $i -le $end; $i++) { Write-Host ("{0}: {1}" -f $i, $lines[$i - 1]) }
+          }
 
       - name: Apply Alt+Enter long-press shortcut
         shell: pwsh
