@@ -1,0 +1,317 @@
+--- a/Sk1netOverlayLauncherConfig/ConfigForm.cs
++++ b/Sk1netOverlayLauncherConfig/ConfigForm.cs
+@@ -26,6 +26,10 @@
+ 
+ 	private readonly ListView shutdownActionsList;
+ 
++	private readonly NumericUpDown startupDelayNumeric;
++
++	private readonly NumericUpDown shutdownDelayNumeric;
++
+ 	private readonly RadioButton keyboardModeRadio;
+ 
+ 	private readonly RadioButton vJoyModeRadio;
+@@ -55,8 +59,8 @@
+ 		MaximizeBox = true;
+ 		MinimizeBox = true;
+ 		ShowInTaskbar = true;
+-		ClientSize = new Size(900, 550);
+-		MinimumSize = new Size(920, 590);
++		ClientSize = new Size(900, 610);
++		MinimumSize = new Size(920, 650);
+ 		KeyPreview = true;
+ 		Font = new Font("Segoe UI", 9f);
+ 		Label value = new Label
+@@ -149,7 +153,8 @@
+ 			FullRowSelect = true,
+ 			MultiSelect = true
+ 		};
+-		startupActionsList.Columns.Add("Quand la base s'allume", 395);
++		startupActionsList.Columns.Add("Programme / action au demarrage", 305);
++		startupActionsList.Columns.Add("Delai (s)", 75);
+ 		shutdownActionsList = new ListView
+ 		{
+ 			Left = 456,
+@@ -160,7 +165,8 @@
+ 			FullRowSelect = true,
+ 			MultiSelect = true
+ 		};
+-		shutdownActionsList.Columns.Add("Quand la base s'eteint", 395);
++		shutdownActionsList.Columns.Add("Programme / action a l'extinction", 305);
++		shutdownActionsList.Columns.Add("Delai (s)", 75);
+ 		Button button5 = new Button
+ 		{
+ 			Text = "Ajouter...",
+@@ -193,6 +199,24 @@
+ 			Width = 100,
+ 			Height = 28
+ 		};
++		Button startupUpButton = new Button { Text = "Monter", Left = 230, Top = 290, Width = 85, Height = 28 };
++		Button startupDownButton = new Button { Text = "Descendre", Left = 322, Top = 290, Width = 95, Height = 28 };
++		Button shutdownUpButton = new Button { Text = "Monter", Left = 670, Top = 290, Width = 85, Height = 28 };
++		Button shutdownDownButton = new Button { Text = "Descendre", Left = 762, Top = 290, Width = 95, Height = 28 };
++		Label startupDelayLabel = new Label { Text = "Delai de l'action selectionnee (secondes) :", Left = 16, Top = 326, Width = 260, Height = 22 };
++		startupDelayNumeric = new NumericUpDown { Left = 280, Top = 322, Width = 65, Minimum = 0m, Maximum = 600m, DecimalPlaces = 1, Increment = 0.5m };
++		Button startupDelayApply = new Button { Text = "Appliquer", Left = 350, Top = 320, Width = 85, Height = 26 };
++		Label shutdownDelayLabel = new Label { Text = "Delai de l'action selectionnee (secondes) :", Left = 456, Top = 326, Width = 260, Height = 22 };
++		shutdownDelayNumeric = new NumericUpDown { Left = 720, Top = 322, Width = 65, Minimum = 0m, Maximum = 600m, DecimalPlaces = 1, Increment = 0.5m };
++		Button shutdownDelayApply = new Button { Text = "Appliquer", Left = 790, Top = 320, Width = 85, Height = 26 };
++		startupActionsList.SelectedIndexChanged += (sender, args) => LoadSelectedDelay(startupActionsList, startupDelayNumeric);
++		shutdownActionsList.SelectedIndexChanged += (sender, args) => LoadSelectedDelay(shutdownActionsList, shutdownDelayNumeric);
++		startupDelayApply.Click += (sender, args) => ApplySelectedDelay(startupActionsList, startupDelayNumeric);
++		shutdownDelayApply.Click += (sender, args) => ApplySelectedDelay(shutdownActionsList, shutdownDelayNumeric);
++		startupUpButton.Click += (sender, args) => MoveSelected(startupActionsList, -1);
++		startupDownButton.Click += (sender, args) => MoveSelected(startupActionsList, 1);
++		shutdownUpButton.Click += (sender, args) => MoveSelected(shutdownActionsList, -1);
++		shutdownDownButton.Click += (sender, args) => MoveSelected(shutdownActionsList, 1);
+ 		button5.Click += (object sender, EventArgs e) =>
+ 		{
+ 			AddActions(startupActionsList);
+@@ -213,7 +237,7 @@
+ 		{
+ 			Text = "Raccourci pour ouvrir l'overlay en jeu",
+ 			Left = 16,
+-			Top = 341,
++			Top = 370,
+ 			Width = 688,
+ 			Height = 24,
+ 			Font = new Font("Segoe UI", 10f, FontStyle.Bold)
+@@ -222,7 +246,7 @@
+ 		{
+ 			Text = "Afficher le bouton flottant pour ouvrir l'overlay",
+ 			Left = 18,
+-			Top = 370,
++			Top = 399,
+ 			Width = 400,
+ 			Height = 24,
+ 			AutoSize = true,
+@@ -232,7 +256,7 @@
+ 		{
+ 			Text = "Clavier",
+ 			Left = 18,
+-			Top = 400,
++			Top = 429,
+ 			Width = 90,
+ 			Checked = true,
+ 			AutoSize = true
+@@ -240,7 +264,7 @@
+ 		hotkeyBox = new TextBox
+ 		{
+ 			Left = 115,
+-			Top = 397,
++			Top = 426,
+ 			Width = 150,
+ 			ReadOnly = true,
+ 			Text = "F8",
+@@ -250,7 +274,7 @@
+ 		{
+ 			Text = "Choisir une touche",
+ 			Left = 275,
+-			Top = 397,
++			Top = 426,
+ 			Width = 130,
+ 			Height = 26
+ 		};
+@@ -258,7 +282,7 @@
+ 		{
+ 			Text = "vJoy",
+ 			Left = 18,
+-			Top = 438,
++			Top = 467,
+ 			Width = 50,
+ 			Height = 24
+ 		};
+@@ -266,7 +290,7 @@
+ 		{
+ 			Text = "Activer",
+ 			Left = 70,
+-			Top = 438,
++			Top = 467,
+ 			Width = 75,
+ 			AutoSize = true
+ 		};
+@@ -274,13 +298,13 @@
+ 			Text = "ID joystick (0-15)",
+ 			Left = 165,
+-			Top = 438,
++			Top = 467,
+ 			Width = 115,
+ 			Height = 24
+ 		};
+ 		vJoyDeviceNumeric = new NumericUpDown
+ 		{
+ 			Left = 280,
+-			Top = 435,
++			Top = 464,
+ 			Width = 55,
+ 			Minimum = 0m,
+ 			Maximum = 15m,
+@@ -291,12 +315,12 @@
+ 			Left = 355,
+-			Top = 438,
++			Top = 467,
+ 			Width = 95,
+ 			Height = 24
+ 		};
+ 		vJoyButtonNumeric = new NumericUpDown
+ 		{
+ 			Left = 450,
+-			Top = 435,
++			Top = 464,
+ 			Width = 55,
+ 			Minimum = 1m,
+ 			Maximum = 32m,
+@@ -308,7 +332,7 @@
+ 		{
+ 			Text = "Le raccourci clavier fonctionne globalement. vJoy est lu via le joystick Windows (WinMM).",
+ 			Left = 16,
+-			Top = 471,
++			Top = 500,
+ 			Width = 688,
+ 			Height = 34,
+ 			ForeColor = Color.DimGray
+@@ -317,7 +341,7 @@
+ 		{
+ 			Text = "Enregistrer",
+ 			Left = 492,
+-			Top = 511,
++			Top = 555,
+ 			Width = 100,
+ 			Height = 28
+ 		};
+@@ -325,7 +349,7 @@
+ 		{
+ 			Text = "Fermer",
+ 			Left = 604,
+-			Top = 511,
++			Top = 555,
+ 			Width = 100,
+ 			Height = 28
+ 		};
+@@ -371,6 +395,16 @@
+ 		Controls.Add(button6);
+ 		Controls.Add(button7);
+ 		Controls.Add(button8);
++		Controls.Add(startupUpButton);
++		Controls.Add(startupDownButton);
++		Controls.Add(shutdownUpButton);
++		Controls.Add(shutdownDownButton);
++		Controls.Add(startupDelayLabel);
++		Controls.Add(startupDelayNumeric);
++		Controls.Add(startupDelayApply);
++		Controls.Add(shutdownDelayLabel);
++		Controls.Add(shutdownDelayNumeric);
++		Controls.Add(shutdownDelayApply);
+ 		Controls.Add(value2);
+ 		Controls.Add(showOverlayButtonCheck);
+ 		Controls.Add(keyboardModeRadio);
+@@ -472,8 +506,8 @@
+ 				keyboardModeRadio.Checked = !flag;
+ 				vJoyDeviceNumeric.Value = Math.Max(0, Math.Min(15, Convert.ToInt32(registryKey.GetValue("OverlayVJoyDevice", 0))));
+ 				vJoyButtonNumeric.Value = Math.Max(1, Math.Min(32, Convert.ToInt32(registryKey.GetValue("OverlayVJoyButton", 1))));
+-				LoadActionPaths(registryKey, "StartupActions", startupActionsList);
+-				LoadActionPaths(registryKey, "ShutdownActions", shutdownActionsList);
++				LoadActionPaths(registryKey, "StartupActions", "StartupActionDelays", startupActionsList);
++				LoadActionPaths(registryKey, "ShutdownActions", "ShutdownActionDelays", shutdownActionsList);
+ 			}
+ 		}
+ 		catch (Exception ex)
+@@ -504,18 +538,21 @@
+ 		return false;
+ 	}
+ 
+-	private static void LoadActionPaths(RegistryKey key, string name, ListView list)
+-	{
++	private static void LoadActionPaths(RegistryKey key, string name, string delaysName, ListView list)
++	{
++		string[] delays = key.GetValue(delaysName, new string[0], RegistryValueOptions.DoNotExpandEnvironmentNames) as string[] ?? new string[0];
+ 		if (!(key.GetValue(name, new string[0], RegistryValueOptions.DoNotExpandEnvironmentNames) is string[] array))
+ 		{
+ 			return;
+ 		}
+-		string[] array2 = array;
+-		foreach (string text in array2)
+-		{
++		for (int i = 0; i < array.Length; i++)
++		{
++			string text = array[i];
+ 			if (!string.IsNullOrWhiteSpace(text) && File.Exists(text))
+ 			{
+-				list.Items.Add(new ListViewItem(text));
++				ListViewItem row = new ListViewItem(text);
++				row.SubItems.Add(i < delays.Length ? NormalizeDelay(delays[i]) : "0");
++				list.Items.Add(row);
+ 			}
+ 		}
+ 	}
+@@ -546,7 +583,9 @@
+ 				}
+ 				if (!flag)
+ 				{
+-					list.Items.Add(new ListViewItem(b));
++					ListViewItem row = new ListViewItem(b);
++					row.SubItems.Add("0");
++					list.Items.Add(row);
+ 				}
+ 			}
+ 		}
+@@ -585,6 +624,51 @@
+ 			}
+ 		}
+ 		return list2.ToArray();
++	}
++
++	private static string NormalizeDelay(string value)
++	{
++		decimal parsed;
++		return decimal.TryParse(value, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out parsed) ? Math.Max(0m, Math.Min(600m, parsed)).ToString(System.Globalization.CultureInfo.InvariantCulture) : "0";
++	}
++
++	private static string[] GetActionDelays(ListView list)
++	{
++		List<string> values = new List<string>();
++		foreach (ListViewItem item in list.Items)
++			if (File.Exists(item.Text)) values.Add(NormalizeDelay(item.SubItems.Count > 1 ? item.SubItems[1].Text : "0"));
++		return values.ToArray();
++	}
++
++	private static void LoadSelectedDelay(ListView list, NumericUpDown numeric)
++	{
++		if (list.SelectedItems.Count == 0) return;
++		decimal value;
++		if (!decimal.TryParse(list.SelectedItems[0].SubItems.Count > 1 ? list.SelectedItems[0].SubItems[1].Text : "0", System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out value)) value = 0m;
++		numeric.Value = Math.Max(numeric.Minimum, Math.Min(numeric.Maximum, value));
++	}
++
++	private static void ApplySelectedDelay(ListView list, NumericUpDown numeric)
++	{
++		foreach (ListViewItem item in list.SelectedItems)
++		{
++			while (item.SubItems.Count < 2) item.SubItems.Add("0");
++			item.SubItems[1].Text = numeric.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
++		}
++	}
++
++	private static void MoveSelected(ListView list, int direction)
++	{
++		if (list.SelectedItems.Count != 1) return;
++		ListViewItem item = list.SelectedItems[0];
++		int index = item.Index;
++		int target = index + direction;
++		if (target < 0 || target >= list.Items.Count) return;
++		ListViewItem clone = (ListViewItem)item.Clone();
++		list.Items.RemoveAt(index);
++		list.Items.Insert(target, clone);
++		clone.Selected = true;
++		clone.Focused = true;
+ 	}
+ 
+ 	private void SelectOverlayApp()
+@@ -668,5 +752,7 @@
+ 				registryKey.SetValue("OverlayShowButton", showOverlayButtonCheck.Checked ? 1 : 0, RegistryValueKind.DWord);
+ 				registryKey.DeleteValue("HiddenExecutablePaths", throwOnMissingValue: false);
+ 				registryKey.SetValue("StartupActions", GetActionPaths(startupActionsList), RegistryValueKind.MultiString);
++				registryKey.SetValue("StartupActionDelays", GetActionDelays(startupActionsList), RegistryValueKind.MultiString);
+ 				registryKey.SetValue("ShutdownActions", GetActionPaths(shutdownActionsList), RegistryValueKind.MultiString);
++				registryKey.SetValue("ShutdownActionDelays", GetActionDelays(shutdownActionsList), RegistryValueKind.MultiString);
+ 			}
