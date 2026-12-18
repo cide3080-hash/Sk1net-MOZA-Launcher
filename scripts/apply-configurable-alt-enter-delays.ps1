@@ -53,8 +53,8 @@ $c = Replace-Exact $c '	private readonly NumericUpDown vJoyButtonNumeric;' '	pri
 
 	private readonly NumericUpDown overlayCloseDelayNumeric;' 'déclarations des champs vJoy'
 
-$c = Replace-Exact $c '		ClientSize = new Size(900, 550);' '		ClientSize = new Size(900, 650);' 'taille fenêtre'
-$c = Replace-Exact $c '		MinimumSize = new Size(920, 590);' '		MinimumSize = new Size(920, 690);' 'taille minimale'
+$c = Replace-Exact $c '\t\tClientSize = new Size(900, 610);' '\t\tClientSize = new Size(900, 690);' 'taille fenêtre'
+$c = Replace-Exact $c '\t\tMinimumSize = new Size(920, 650);' '\t\tMinimumSize = new Size(920, 730);' 'taille minimale'
 
 $controls = @'
 		Label holdDelayLabel = new Label
@@ -102,7 +102,7 @@ $c = Replace-Exact $c '		Controls.Add(value6);' '		Controls.Add(holdDelayLabel);
 		Controls.Add(overlayCloseDelayNumeric);
 		Controls.Add(value6);' 'ajout des contrôles à la fenêtre'
 
-$c = Replace-Exact $c '			Top = 511,' '			Top = 605,' 'position des boutons Enregistrer et Fermer'
+$c = Replace-Exact $c '\t\t\tTop = 555,' '\t\t\tTop = 645,' 'position des boutons Enregistrer et Fermer'
 
 $c = Replace-Exact $c '				vJoyButtonNumeric.Value = Math.Max(1, Math.Min(32, Convert.ToInt32(registryKey.GetValue("OverlayVJoyButton", 1))));' '				vJoyButtonNumeric.Value = Math.Max(1, Math.Min(32, Convert.ToInt32(registryKey.GetValue("OverlayVJoyButton", 1))));
 				overlayHotkeyHoldNumeric.Value = Math.Max(100, Math.Min(2000, Convert.ToInt32(registryKey.GetValue("OverlayHotkeyHoldMilliseconds", 1000))));
