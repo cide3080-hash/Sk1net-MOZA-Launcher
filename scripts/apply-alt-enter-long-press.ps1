@@ -148,12 +148,12 @@ $helpers = @'
 
 	private static void SendAltEnter()
 	{
-		const byte VK_MENU = 0x12;
+		const byte VK_LMENU = 0xA4;
 		const byte VK_RETURN = 0x0D;
-		keybd_event(VK_MENU, 0, 0, UIntPtr.Zero);
+		keybd_event(VK_LMENU, 0, 0, UIntPtr.Zero);
 		keybd_event(VK_RETURN, 0, 0, UIntPtr.Zero);
 		keybd_event(VK_RETURN, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
-		keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+		keybd_event(VK_LMENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
 	}
 '@
 
