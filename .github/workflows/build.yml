@@ -1,5 +1,5 @@
 name: Build Sk1net MOZA Launcher
-# Rebuild after correcting the PowerShell patch script
+# Rebuild after reusing existing Win32 declarations
 
 on:
   push:
