@@ -53,22 +53,22 @@ $c = Replace-Exact $c '	private readonly NumericUpDown vJoyButtonNumeric;' '	pri
 
 	private readonly NumericUpDown overlayCloseDelayNumeric;' 'déclarations des champs vJoy'
 
-$c = Replace-Exact $c '		ClientSize = new Size(900, 550);' '		ClientSize = new Size(900, 620);' 'taille fenêtre'
-$c = Replace-Exact $c '		MinimumSize = new Size(920, 590);' '		MinimumSize = new Size(920, 660);' 'taille minimale'
+$c = Replace-Exact $c '		ClientSize = new Size(900, 550);' '		ClientSize = new Size(900, 650);' 'taille fenêtre'
+$c = Replace-Exact $c '		MinimumSize = new Size(920, 590);' '		MinimumSize = new Size(920, 690);' 'taille minimale'
 
 $controls = @'
 		Label holdDelayLabel = new Label
 		{
 			Text = "Maintien du raccourci avant ouverture de l'overlay (100-2000 ms)",
 			Left = 16,
-			Top = 475,
+			Top = 505,
 			Width = 440,
 			Height = 24
 		};
 		overlayHotkeyHoldNumeric = new NumericUpDown
 		{
 			Left = 465,
-			Top = 472,
+			Top = 502,
 			Width = 100,
 			Minimum = 100m,
 			Maximum = 2000m,
@@ -79,14 +79,14 @@ $controls = @'
 		{
 			Text = "Attente après fermeture avant ALT + ENTER (100-2000 ms)",
 			Left = 16,
-			Top = 507,
+			Top = 537,
 			Width = 440,
 			Height = 24
 		};
 		overlayCloseDelayNumeric = new NumericUpDown
 		{
 			Left = 465,
-			Top = 504,
+			Top = 534,
 			Width = 100,
 			Minimum = 100m,
 			Maximum = 2000m,
@@ -102,7 +102,7 @@ $c = Replace-Exact $c '		Controls.Add(value6);' '		Controls.Add(holdDelayLabel);
 		Controls.Add(overlayCloseDelayNumeric);
 		Controls.Add(value6);' 'ajout des contrôles à la fenêtre'
 
-$c = Replace-Exact $c '			Top = 511,' '			Top = 575,' 'position des boutons Enregistrer et Fermer'
+$c = Replace-Exact $c '			Top = 511,' '			Top = 605,' 'position des boutons Enregistrer et Fermer'
 
 $c = Replace-Exact $c '				vJoyButtonNumeric.Value = Math.Max(1, Math.Min(32, Convert.ToInt32(registryKey.GetValue("OverlayVJoyButton", 1))));' '				vJoyButtonNumeric.Value = Math.Max(1, Math.Min(32, Convert.ToInt32(registryKey.GetValue("OverlayVJoyButton", 1))));
 				overlayHotkeyHoldNumeric.Value = Math.Max(100, Math.Min(2000, Convert.ToInt32(registryKey.GetValue("OverlayHotkeyHoldMilliseconds", 1000))));
