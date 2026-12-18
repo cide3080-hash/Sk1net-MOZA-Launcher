@@ -33,6 +33,8 @@ private bool vJoyWasPressed;
 
 	private bool overlayOpenPending;
 
+	private bool restoreFullscreenOnOverlayClose;
+
 	private long overlayOpenAt;
 '@
 
@@ -98,6 +100,7 @@ $helpers = @'
 			if (IsIRacingForeground())
 			{
 				SendAltEnter();
+				restoreFullscreenOnOverlayClose = true;
 				longPressTriggered = true;
 				overlayOpenPending = true;
 				overlayOpenAt = hotkeyPressStopwatch.ElapsedMilliseconds + OverlayOpenDelayMs;
@@ -170,6 +173,64 @@ vJoyTimer.Dispose();
 			hotkeyPressTimer = null;
 		}
 '@
+
+
+# Track the overlay process launched by the long-press shortcut. Restore fullscreen
+# only when that exact process exits; never attach to an already-running overlay.
+$overlayMethod = @'
+	private void OpenOverlay()
+	{
+		string text = LoadMozaOverlayAppPath();
+		bool restoreAfterClose = restoreFullscreenOnOverlayClose;
+		restoreFullscreenOnOverlayClose = false;
+		if (string.IsNullOrWhiteSpace(text) || !File.Exists(text))
+		{
+			MessageBox.Show("Selectionne un fichier EXE dans Moza Overlay App dans le configurateur.", "Moza Overlay App non configure", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+		}
+		else if (!FindExecutableRunning(text))
+		{
+			try
+			{
+				ProcessStartInfo processStartInfo = new ProcessStartInfo();
+				processStartInfo.FileName = text;
+				processStartInfo.WorkingDirectory = Path.GetDirectoryName(text);
+				processStartInfo.UseShellExecute = true;
+				if (restoreAfterClose)
+				{
+					Process overlayProcess = new Process();
+					overlayProcess.StartInfo = processStartInfo;
+					overlayProcess.EnableRaisingEvents = true;
+					overlayProcess.Exited += (object sender, EventArgs e) =>
+					{
+						try
+						{
+							System.Threading.Thread.Sleep(300);
+							SendAltEnter();
+						}
+						finally
+						{
+							overlayProcess.Dispose();
+						}
+					};
+					if (!overlayProcess.Start())
+					{
+						overlayProcess.Dispose();
+					}
+				}
+				else
+				{
+					Process.Start(processStartInfo);
+				}
+			}
+			catch (Exception ex)
+			{
+				MessageBox.Show(ex.Message, "Impossible d'ouvrir Moza Overlay App", MessageBoxButtons.OK, MessageBoxIcon.Hand);
+			}
+		}
+	}
+'@
+
+$source = Replace-One $source '(?s)	private void OpenOverlay\(\)\s*\{.*?\r?\n	\}\r?\n\r?\n	private string LoadMozaOverlayAppPath\(\)' ($overlayMethod + [Environment]::NewLine + [Environment]::NewLine + '	private string LoadMozaOverlayAppPath()') "overlay process close tracking"
 
 Set-Content -LiteralPath $file -Value $source -NoNewline -Encoding UTF8
 Write-Host "Alt+Enter long-press patch applied."
