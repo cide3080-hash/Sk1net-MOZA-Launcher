@@ -39,14 +39,12 @@ if (!$s.Contains($anchor)) { throw "Point d'insertion des méthodes de délai in
 $s = $s.Replace($anchor, $helper + $anchor)
 Set-Content -LiteralPath $launcher -Value $s -NoNewline -Encoding UTF8
 
-# Configurateur : contrôles (remplacements littéraux pour éviter toute expansion PowerShell)
+# Configurateur : contrôles
 $c = Get-Content -LiteralPath $config -Raw
-
 function Replace-Exact([string]$text, [string]$old, [string]$new, [string]$description) {
 	if (!$text.Contains($old)) { throw "Élément introuvable : $description" }
 	return $text.Replace($old, $new)
 }
-
 $c = Replace-Exact $c '	private readonly NumericUpDown vJoyButtonNumeric;' '	private readonly NumericUpDown vJoyButtonNumeric;
 
 	private readonly NumericUpDown overlayHotkeyHoldNumeric;
@@ -99,19 +97,16 @@ $controls = @'
 		};
 '@
 $c = Replace-Exact $c '		Label value6 = new Label' ($controls + '		Label value6 = new Label') 'position des nouveaux réglages'
-
 $c = Replace-Exact $c '		Controls.Add(value6);' '		Controls.Add(holdDelayLabel);
 		Controls.Add(overlayHotkeyHoldNumeric);
 		Controls.Add(closeDelayLabel);
 		Controls.Add(overlayCloseDelayNumeric);
 		Controls.Add(value6);' 'ajout des contrôles à la fenêtre'
 
-$c = Replace-Exact $c '\t\t\tTop = 555,' '\t\t\tTop = 645,' 'position des boutons Enregistrer et Fermer'
-
+$c = Replace-Exact $c '			Top = 555,' '			Top = 645,' 'position des boutons Enregistrer et Fermer'
 $c = Replace-Exact $c '				vJoyButtonNumeric.Value = Math.Max(1, Math.Min(32, Convert.ToInt32(registryKey.GetValue("OverlayVJoyButton", 1))));' '				vJoyButtonNumeric.Value = Math.Max(1, Math.Min(32, Convert.ToInt32(registryKey.GetValue("OverlayVJoyButton", 1))));
 				overlayHotkeyHoldNumeric.Value = Math.Max(100, Math.Min(2000, Convert.ToInt32(registryKey.GetValue("OverlayHotkeyHoldMilliseconds", 1000))));
 				overlayCloseDelayNumeric.Value = Math.Max(100, Math.Min(2000, Convert.ToInt32(registryKey.GetValue("OverlayCloseDelayMilliseconds", 1000))));' 'chargement des délais'
-
 $c = Replace-Exact $c '				registryKey.SetValue("OverlayVJoyButton", (int)vJoyButtonNumeric.Value, RegistryValueKind.DWord);' '				registryKey.SetValue("OverlayVJoyButton", (int)vJoyButtonNumeric.Value, RegistryValueKind.DWord);
 				registryKey.SetValue("OverlayHotkeyHoldMilliseconds", (int)overlayHotkeyHoldNumeric.Value, RegistryValueKind.DWord);
 				registryKey.SetValue("OverlayCloseDelayMilliseconds", (int)overlayCloseDelayNumeric.Value, RegistryValueKind.DWord);' 'enregistrement des délais'
