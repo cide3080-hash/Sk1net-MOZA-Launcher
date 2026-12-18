@@ -149,6 +149,9 @@ if (-not $source.Contains("keybd_event(")) {
     $braceIndex = $source.IndexOf("{", $classIndex, [StringComparison]::Ordinal)
     $source = $source.Insert($braceIndex + 1, [Environment]::NewLine + $pinvoke)
 }
+$start = $source.IndexOf($startMarker, [StringComparison]::Ordinal)
+$end = $source.IndexOf($endMarker, $start, [StringComparison]::Ordinal)
+if ($start -lt 0 -or $end -lt 0) { throw "Impossible de recalculer la zone OpenOverlay apres preparation." }
 $source = $source.Substring(0, $start) + $replacement + $source.Substring($end)
 Set-Content -LiteralPath $file -Value $source -NoNewline -Encoding UTF8
 Write-Host "ALT gauche + ENTER sera envoye une seconde apres la fermeture de l'overlay."
