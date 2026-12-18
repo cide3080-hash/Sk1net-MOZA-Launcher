@@ -1,3 +1,4 @@
+# ALT+ENTER keyboard sequence build validation
 name: Build Sk1net MOZA Launcher
 
 on:
@@ -41,6 +42,10 @@ jobs:
       - name: Remove automatic EXE launch and shutdown section
         shell: pwsh
         run: ./scripts/remove-auto-exe-section.ps1
+
+      - name: Apply configured shortcut one-second hold
+        shell: pwsh
+        run: ./scripts/apply-configured-hotkey-1s-hold.ps1
 
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v4
