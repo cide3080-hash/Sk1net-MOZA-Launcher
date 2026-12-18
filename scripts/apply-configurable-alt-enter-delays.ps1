@@ -61,14 +61,14 @@ $controls = @'
 		{
 			Text = "Maintien du raccourci avant ouverture de l'overlay (100-2000 ms)",
 			Left = 16,
-			Top = 505,
+			Top = 545,
 			Width = 440,
 			Height = 24
 		};
 		overlayHotkeyHoldNumeric = new NumericUpDown
 		{
 			Left = 465,
-			Top = 502,
+			Top = 542,
 			Width = 100,
 			Minimum = 100m,
 			Maximum = 2000m,
@@ -79,14 +79,14 @@ $controls = @'
 		{
 			Text = "Attente après fermeture avant ALT + ENTER (100-2000 ms)",
 			Left = 16,
-			Top = 537,
+			Top = 577,
 			Width = 440,
 			Height = 24
 		};
 		overlayCloseDelayNumeric = new NumericUpDown
 		{
 			Left = 465,
-			Top = 534,
+			Top = 574,
 			Width = 100,
 			Minimum = 100m,
 			Maximum = 2000m,
