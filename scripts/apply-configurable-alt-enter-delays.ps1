@@ -53,8 +53,12 @@ $c = Replace-Exact $c '	private readonly NumericUpDown vJoyButtonNumeric;' '	pri
 
 	private readonly NumericUpDown overlayCloseDelayNumeric;' 'déclarations des champs vJoy'
 
-$c = Replace-Exact $c '\t\tClientSize = new Size(900, 610);' '\t\tClientSize = new Size(900, 690);' 'taille fenêtre'
-$c = Replace-Exact $c '\t\tMinimumSize = new Size(920, 650);' '\t\tMinimumSize = new Size(920, 730);' 'taille minimale'
+if ($c -match 'ClientSize = new Size\(\d+,\s*\d+\);') {
+  $c = [regex]::Replace($c, 'ClientSize = new Size\(\d+,\s*\d+\);', 'ClientSize = new Size(900, 690);', 1)
+} else { throw "Taille de fenêtre introuvable." }
+if ($c -match 'MinimumSize = new Size\(\d+,\s*\d+\);') {
+  $c = [regex]::Replace($c, 'MinimumSize = new Size\(\d+,\s*\d+\);', 'MinimumSize = new Size(920, 730);', 1)
+} else { throw "Taille minimale introuvable." }
 
 $controls = @'
 		Label holdDelayLabel = new Label
