@@ -17,7 +17,9 @@ jobs:
       - name: Extract source archive
         shell: pwsh
         run: |
-          Expand-Archive -LiteralPath "Sk1net_Moza_Launcher_Actions.zip" -DestinationPath "source" -Force
+          Expand-Archive -LiteralPath "Sk1net-MOZA-Launcher-Appui-bref-long-bascule.zip" -DestinationPath "source" -Force
+          Move-Item -LiteralPath "source/Nouveau dossier (2)" -Destination "source/Sk1net Moza Launcher"
+          Move-Item -LiteralPath "source/Nouveau dossier" -Destination "source/Sk1net Moza Launcher Config"
           Get-ChildItem -Path source -Recurse -Filter *.csproj | ForEach-Object { Write-Host $_.FullName }
 
       - name: Apply resizable configurator source
