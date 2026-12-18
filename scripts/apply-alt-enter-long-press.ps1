@@ -63,10 +63,7 @@ $source = Replace-One $source '\[DllImport\("user32\.dll", SetLastError = true\)
 	[DllImport("user32.dll")]
 	private static extern IntPtr GetForegroundWindow();
 
-	[DllImport("user32.dll", SetLastError = true)]
-	private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-
-	[DllImport("user32.dll", SetLastError = true)]
+		[DllImport("user32.dll", SetLastError = true)]
 	private static extern bool RegisterHotKey
 '@
 
